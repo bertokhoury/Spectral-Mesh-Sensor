@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: {{ include "spectral-mesh.fullname" . }}
+  labels:
+    app.kubernetes.io/name: {{ include "spectral-mesh.name" . }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "spectral-mesh.name" . }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ include "spectral-mesh.name" . }}
+    spec:
+      hostPID: {{ .Values.hostPID }}
+      {{- if .Values.hostNetwork }}
+      hostNetwork: true
+      {{- end }}
+      serviceAccountName: {{ include "spectral-mesh.serviceAccountName" . }}
+      {{- with .Values.priorityClassName }}
+      priorityClassName: {{ . | quote }}
+      {{- end }}
+      containers:
+        - name: spectral-mesh
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            privileged: true
+          args:
+            - "-metrics-addr"
+            - ":{{ .Values.metrics.port }}"
+            {{- if .Values.policy.configMapName }}
+            - "-policy"
+            - {{ .Values.policy.mountPath | default "/etc/spectral-mesh/policy.json" | quote }}
+            {{- end }}
+            {{- range .Values.extraArgs }}
+            - {{ . | quote }}
+            {{- end }}
+          {{- if .Values.metrics.enabled }}
+          ports:
+            - name: metrics
+              containerPort: {{ .Values.metrics.port }}
+              protocol: TCP
+          {{- end }}
+          {{- if .Values.policy.configMapName }}
+          volumeMounts:
+            - name: policy
+              mountPath: {{ .Values.policy.mountPath | default "/etc/spectral-mesh/policy.json" }}
+              subPath: {{ .Values.policy.subPath | default "policy.json" }}
+              readOnly: true
+          {{- end }}
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      {{- if .Values.policy.configMapName }}
+      volumes:
+        - name: policy
+          configMap:
+            name: {{ .Values.policy.configMapName }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

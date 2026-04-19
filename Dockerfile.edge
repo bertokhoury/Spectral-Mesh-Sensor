@@ -1,0 +1,21 @@
+# Standalone HTTP policy edge (no eBPF / no CGO). Distinct from the root Dockerfile (spectral-mesh).
+# Build: docker build -f Dockerfile.edge -t spectral-edge:local .
+# Run:   docker run --rm -p 8080:8080 spectral-edge:local -listen :8080
+
+FROM golang:1.25-bookworm AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+ARG VERSION=dev
+ARG GIT_COMMIT=unknown
+ARG BUILD_TIME=unknown
+RUN CGO_ENABLED=0 go build -trimpath \
+	-ldflags "-s -w -X main.Version=${VERSION} -X main.GitCommit=${GIT_COMMIT} -X main.BuildTime=${BUILD_TIME}" \
+	-o /out/spectral-edge ./cmd/spectral-edge
+
+FROM gcr.io/distroless/static-debian12:nonroot
+COPY --from=build /out/spectral-edge /spectral-edge
+USER nonroot:nonroot
+EXPOSE 8080
+ENTRYPOINT ["/spectral-edge"]

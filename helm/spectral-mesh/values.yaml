@@ -1,0 +1,45 @@
+image:
+  repository: spectral-mesh
+  tag: latest
+  pullPolicy: IfNotPresent
+
+# Host PID + host /proc are required for discovery and uprobes.
+hostPID: true
+hostNetwork: false
+
+metrics:
+  enabled: true
+  port: 9090
+
+# Prometheus Operator (install CRDs separately). Off by default.
+serviceMonitor:
+  enabled: false
+  interval: 30s
+  scrapeTimeout: 10s
+  additionalLabels: {}
+  # release: prometheus
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+policy: {}
+# configMapName: spectral-mesh-policy
+# mountPath: /etc/spectral-mesh/policy.json
+# subPath: policy.json
+
+extraArgs: []
+# - "-enable-bpf-blocking"
+# - "-log-payload-sha256"
+
+priorityClassName: ""
+tolerations: []
+affinity: {}
+
+serviceAccount:
+  create: true
+  name: ""

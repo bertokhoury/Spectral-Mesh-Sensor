@@ -1,0 +1,16 @@
+[Unit]
+Description=Spectral Mesh TLS policy sensor
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/spectral-mesh -metrics-addr :9090 -policy /etc/spectral-mesh/policy.json
+Restart=on-failure
+RestartSec=5
+AmbientCapabilities=CAP_BPF CAP_PERFMON CAP_SYS_ADMIN
+CapabilityBoundingSet=CAP_BPF CAP_PERFMON CAP_SYS_ADMIN
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

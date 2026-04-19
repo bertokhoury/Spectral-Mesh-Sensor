@@ -1,0 +1,42 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "spectral-edge.fullname" . }}
+  labels:
+    app.kubernetes.io/name: {{ include "spectral-edge.name" . }}
+    app.kubernetes.io/component: gateway
+  annotations:
+    {{- range $k, $v := .Values.service.annotations }}
+    {{ $k }}: {{ $v | quote }}
+    {{- end }}
+    {{- range $k, $v := .Values.service.extraAnnotations }}
+    {{ $k }}: {{ $v | quote }}
+    {{- end }}
+spec:
+  type: {{ .Values.service.type }}
+  selector:
+    app.kubernetes.io/name: {{ include "spectral-edge.name" . }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http
+      protocol: TCP
+{{- if and .Values.metrics.enabled .Values.metrics.listenPort }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "spectral-edge.fullname" . }}-metrics
+  labels:
+    app.kubernetes.io/name: {{ include "spectral-edge.name" . }}
+    app.kubernetes.io/component: metrics
+spec:
+  type: {{ .Values.metrics.serviceType }}
+  selector:
+    app.kubernetes.io/name: {{ include "spectral-edge.name" . }}
+  ports:
+    - name: metrics
+      port: {{ .Values.metrics.listenPort }}
+      targetPort: metrics
+      protocol: TCP
+{{- end }}

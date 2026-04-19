@@ -1,0 +1,6 @@
+/dist/
+.terraform/
+*.tfstate
+*.tfstate.*
+/spectral-edge
+/spectral-mesh

@@ -1,0 +1,24 @@
+{
+  "description": "v2 policy with rules (id, pattern, severity, action). Legacy {\"patterns\":[\"a\",\"b\"]} is still supported; rule ids become legacy-0, legacy-1, …",
+  "schema_version": 2,
+  "rules": [
+    {
+      "id": "observe-secrets",
+      "pattern": "-----BEGIN",
+      "severity": "high",
+      "action": "observe"
+    },
+    {
+      "id": "block-short-token",
+      "pattern": "ghp_",
+      "severity": "critical",
+      "action": "block"
+    },
+    {
+      "id": "observe-auth-header",
+      "pattern": "Authorization:",
+      "severity": "medium",
+      "action": "observe"
+    }
+  ]
+}

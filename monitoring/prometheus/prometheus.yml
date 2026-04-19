@@ -1,0 +1,24 @@
+# Scrape spectral-mesh and (optionally) spectral-edge on the Docker host.
+# - spectral-mesh: default metrics :9090
+# - spectral-edge: HTTP server default :8080 (/metrics on the same listen address)
+# Prometheus UI is on host port 9091 in docker-compose to avoid clashing with :9090.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: spectral-mesh
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - host.docker.internal:9090
+        labels:
+          service: spectral-mesh
+
+  - job_name: spectral-edge
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - host.docker.internal:8080
+        labels:
+          service: spectral-edge

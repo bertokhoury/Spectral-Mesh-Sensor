@@ -1,0 +1,97 @@
+openapi: 3.0.3
+info:
+  title: spectral-edge
+  description: |
+    HTTP API for policy scanning of request bodies at the TLS edge (see docs/EDGE.md).
+    When `-api-key` is set, all routes except `GET /healthz` and `GET /readyz` require
+    `X-Api-Key` or `Authorization: Bearer <token>`.
+  version: 1.0.0
+
+servers:
+  - url: http://127.0.0.1:8080
+    description: Local default (`-listen`)
+
+paths:
+  /healthz:
+    get:
+      summary: Liveness probe
+      responses:
+        "200":
+          description: OK
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: "ok\n"
+  /readyz:
+    get:
+      summary: Readiness probe
+      responses:
+        "200":
+          description: Ready
+        "503":
+          description: Starting
+  /version:
+    get:
+      summary: Build metadata
+      responses:
+        "200":
+          description: JSON version info
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version:
+                    type: string
+                  git_commit:
+                    type: string
+                  build_time:
+                    type: string
+                  component:
+                    type: string
+                    example: spectral-edge
+  /metrics:
+    get:
+      summary: Prometheus metrics
+      responses:
+        "200":
+          description: OpenMetrics text
+  /v1/scan:
+    post:
+      summary: Scan a request body (no proxy)
+      description: Returns JSON with match metadata; does not emit `policy_alert` logs.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+          text/plain:
+            schema:
+              type: string
+      responses:
+        "200":
+          description: Scan result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  matched:
+                    type: boolean
+                  rule_id:
+                    type: string
+                  matched_rule_ids:
+                    type: array
+                    items:
+                      type: string
+                  severity:
+                    type: string
+                  action:
+                    type: string
+        "400":
+          description: Bad request
+        "413":
+          description: Body larger than `-max-body`
+        "405":
+          description: Method not allowed

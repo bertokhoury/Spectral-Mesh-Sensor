@@ -1,0 +1,10 @@
+# AKS: internal Azure load balancer for spectral-edge Service.
+# Usage: helm upgrade --install spectral-edge ./helm/spectral-edge -f values-azure.yaml --set image.repository=MYACR.azurecr.io/spectral-edge ...
+# See docs/DEPLOY_AZURE_AKS.md
+
+service:
+  type: LoadBalancer
+  port: 8080
+  annotations:
+    service.beta.kubernetes.io/azure-load-balancer-internal: "true"
+  extraAnnotations: {}

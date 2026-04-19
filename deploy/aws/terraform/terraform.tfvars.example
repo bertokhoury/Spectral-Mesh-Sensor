@@ -1,0 +1,17 @@
+aws_region = "us-east-1"
+
+name_prefix = "spectral-edge"
+
+# Private subnets in the VPC (same as or compatible with EKS / NLB placement).
+vpc_link_subnet_ids = [
+  "subnet-aaaaaaaa",
+  "subnet-bbbbbbbb",
+]
+
+# Security group allowing VPC Link ENIs to reach the NLB listener on the app port.
+vpc_link_security_group_ids = [
+  "sg-cccccccc",
+]
+
+# Replace after Helm creates the internal NLB.
+nlb_listener_arn = "arn:aws:elasticloadbalancing:us-east-1:123456789012:listener/net/k8s-.../.../..."

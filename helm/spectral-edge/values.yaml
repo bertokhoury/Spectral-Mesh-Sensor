@@ -1,0 +1,102 @@
+replicaCount: 2
+
+image:
+  # Build: Dockerfile.edge — e.g. ghcr.io/<org>/<repo>/spectral-edge:<tag>
+  repository: spectral-edge
+  tag: latest
+  pullPolicy: IfNotPresent
+
+nameOverride: ""
+fullnameOverride: ""
+
+# Container listens on this port (plain HTTP inside the cluster / NLB).
+listenPort: 8080
+
+# If listenPort > 0, exposes /metrics only on that port (ClusterIP Service) and not on the main listener (recommended with API Gateway).
+metrics:
+  enabled: true
+  listenPort: 0
+  serviceType: ClusterIP
+
+service:
+  type: LoadBalancer
+  port: 8080
+  # Internal NLB for API Gateway HTTP API + VPC Link v2 (EKS on AWS).
+  annotations:
+    service.beta.kubernetes.io/aws-load-balancer-type: external
+    service.beta.kubernetes.io/aws-load-balancer-nlb-target-type: ip
+    service.beta.kubernetes.io/aws-load-balancer-scheme: internal
+  # Extra annotations (add your LB name, subnets, etc.)
+  extraAnnotations: {}
+
+# Optional: mount policy from ConfigMap (same as -policy file path).
+policy:
+  enabled: false
+  configMapName: ""
+  mountPath: /etc/spectral-edge/policy.json
+  subPath: policy.json
+
+# Optional: API key for spectral-edge (X-Api-Key / Bearer). Prefer API Gateway auth in front; use this for defense-in-depth.
+apiKey:
+  enabled: false
+  # Use existing Secret with key api-key or spectral-edge-api-key
+  existingSecret: ""
+  secretKey: api-key
+
+# Optional reverse proxy to LLM upstream (https://api.openai.com, etc.)
+upstream:
+  enabled: false
+  url: ""
+
+extraArgs: []
+# - "-access-log"
+# - "-generate-request-id"
+# - "-trusted-proxy-cidrs"
+# - "10.0.0.0/8"
+
+resources:
+  limits:
+    cpu: "1"
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  fsGroup: 65532
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+# Prometheus Operator ServiceMonitor (CRDs required).
+serviceMonitor:
+  enabled: false
+  interval: 30s
+  scrapeTimeout: 10s
+  additionalLabels: {}
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 80
+
+podDisruptionBudget:
+  # Recommended for production (≥1 replica); protects voluntary disruptions during node drains.
+  enabled: true
+  minAvailable: 1
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}

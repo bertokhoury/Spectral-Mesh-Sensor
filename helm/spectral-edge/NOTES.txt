@@ -1,0 +1,9 @@
+1. Get the internal NLB hostname (AWS LoadBalancer Service):
+
+  kubectl get svc {{ include "spectral-edge.fullname" . }} -o jsonpath='{.status.loadBalancer.ingress[0].hostname}{"\n"}'
+
+2. Find the NLB listener ARN (EC2 → Load Balancers → listeners) for API Gateway private integration / Terraform in `deploy/aws/terraform/`.
+
+3. If you set `metrics.listenPort`, scrape the `-metrics` Service on that port at `/metrics`.
+
+4. See `docs/DEPLOY_AWS_EKS_API_GATEWAY.md` for API Gateway + VPC Link.

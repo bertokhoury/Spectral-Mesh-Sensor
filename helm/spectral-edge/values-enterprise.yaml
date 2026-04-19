@@ -1,0 +1,31 @@
+# Example overrides for enterprise self-hosted (tune for your SLOs).
+# Usage: helm upgrade --install spectral-edge ./helm/spectral-edge -f values.yaml -f values-enterprise.yaml
+# See helm/spectral-edge/README.md and docs/ENTERPRISE_SELF_HOSTED.md
+
+replicaCount: 2
+
+resources:
+  limits:
+    cpu: "2"
+    memory: 1Gi
+  requests:
+    cpu: 250m
+    memory: 256Mi
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+# Optional: HPA for edge throughput (requires metrics server).
+# autoscaling:
+#   enabled: true
+#   minReplicas: 2
+#   maxReplicas: 10
+#   targetCPUUtilizationPercentage: 80
+
+extraArgs:
+  - "-access-log"
+  - "-generate-request-id"
+  # Set your ingress / LB subnets:
+  # - "-trusted-proxy-cidrs"
+  # - "10.0.0.0/8"

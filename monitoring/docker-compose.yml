@@ -1,0 +1,54 @@
+# Prometheus + Grafana for local/staging observability for spectral-mesh and spectral-edge.
+#
+# 1. On the host, run the sensor with metrics (same port Prometheus scrapes):
+#    sudo ./spectral-mesh -metrics-addr :9090
+#
+#    Optional — network edge inspector (scraped on :8080 by default; use -listen if you change the port):
+#    ./spectral-edge -listen :8080
+#
+# 2. From this directory:
+#    docker compose up -d
+#
+# 3. UIs:
+#    Grafana:    http://localhost:3000  (default login admin / admin — change on first login)
+#    Prometheus: http://localhost:9091
+#
+# Prometheus reaches the host via host.docker.internal (see extra_hosts).
+
+services:
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: spectral-mesh-prometheus
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-lifecycle
+    ports:
+      # Host 9091 → avoid conflict with spectral-mesh on host :9090
+      - "9091:9090"
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    container_name: spectral-mesh-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_DEFAULT_THEME: dark
+      GF_SERVER_ROOT_URL: http://localhost:3000
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+
+volumes:
+  prometheus-data:
+  grafana-data:

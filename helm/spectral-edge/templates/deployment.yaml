@@ -1,0 +1,108 @@
+{{- if and .Values.apiKey.enabled (not .Values.apiKey.existingSecret) }}
+{{- fail "spectral-edge: set apiKey.existingSecret when apiKey.enabled is true" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "spectral-edge.fullname" . }}
+  labels:
+    app.kubernetes.io/name: {{ include "spectral-edge.name" . }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "spectral-edge.name" . }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ include "spectral-edge.name" . }}
+    spec:
+      serviceAccountName: {{ include "spectral-edge.serviceAccountName" . }}
+      {{- with .Values.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: spectral-edge
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- with .Values.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          args:
+            - "-listen"
+            - "0.0.0.0:{{ .Values.listenPort }}"
+            {{- if and .Values.metrics.enabled .Values.metrics.listenPort }}
+            - "-metrics-listen"
+            - "0.0.0.0:{{ .Values.metrics.listenPort }}"
+            {{- end }}
+            {{- if .Values.policy.enabled }}
+            - "-policy"
+            - {{ .Values.policy.mountPath | quote }}
+            {{- end }}
+            {{- if .Values.upstream.enabled }}
+            - "-upstream"
+            - {{ .Values.upstream.url | quote }}
+            {{- end }}
+            {{- range .Values.extraArgs }}
+            - {{ . | quote }}
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.listenPort }}
+              protocol: TCP
+            {{- if and .Values.metrics.enabled .Values.metrics.listenPort }}
+            - name: metrics
+              containerPort: {{ .Values.metrics.listenPort }}
+              protocol: TCP
+            {{- end }}
+          {{- if and .Values.apiKey.enabled .Values.apiKey.existingSecret }}
+          env:
+            - name: SPECTRAL_EDGE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.apiKey.existingSecret }}
+                  key: {{ .Values.apiKey.secretKey | default "api-key" }}
+          {{- end }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          {{- if .Values.policy.enabled }}
+          volumeMounts:
+            - name: policy
+              mountPath: {{ .Values.policy.mountPath }}
+              subPath: {{ .Values.policy.subPath }}
+              readOnly: true
+          {{- end }}
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      {{- if .Values.policy.enabled }}
+      volumes:
+        - name: policy
+          configMap:
+            name: {{ .Values.policy.configMapName }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: spectral-mesh-sensor
+  namespace: spectral-mesh-system
+spec:
+  selector:
+    matchLabels:
+      name: spectral-mesh-sensor
+  template:
+    metadata:
+      labels:
+        name: spectral-mesh-sensor
+    spec:
+      serviceAccountName: spectral-mesh-sa
+      hostNetwork: true
+      hostPID: true
+      containers:
+        - name: sensor
+          image: quay.io/your-repo/spectral-mesh:latest
+          env:
+            # Optional: default for -log-level when not passed on the command line
+            - name: LOG_LEVEL
+              value: "info"
+            # Optional: if you mount host /proc elsewhere instead of relying on hostPID
+            # - name: HOST_PROC
+            #   value: "/host/proc"
+          args:
+            - "-metrics-addr=:9090"
+            # Mount policy from ConfigMap (create CM and subPath as needed)
+            # - "-policy=/etc/spectral-mesh/policy.json"
+          ports:
+            - name: metrics
+              containerPort: 9090
+              protocol: TCP
+          securityContext:
+            privileged: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          volumeMounts:
+            - name: sys-kernel-debug
+              mountPath: /sys/kernel/debug
+              readOnly: false
+            - name: modules
+              mountPath: /lib/modules
+              readOnly: true
+      volumes:
+        - name: sys-kernel-debug
+          hostPath:
+            path: /sys/kernel/debug
+        - name: modules
+          hostPath:
+            path: /lib/modules

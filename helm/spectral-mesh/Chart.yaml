@@ -1,0 +1,6 @@
+apiVersion: v2
+name: spectral-mesh
+description: eBPF-assisted TLS plaintext policy sensor (host PID namespace)
+type: application
+version: 0.2.0
+appVersion: "0.2.0"

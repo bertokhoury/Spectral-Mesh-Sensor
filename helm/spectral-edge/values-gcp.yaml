@@ -1,0 +1,10 @@
+# GKE: internal TCP/UDP load balancer for spectral-edge Service.
+# Usage: helm upgrade --install spectral-edge ./helm/spectral-edge -f values-gcp.yaml --set image.repository=REGION-docker.pkg.dev/PROJECT/REPO/spectral-edge ...
+# See docs/DEPLOY_GCP_GKE.md
+
+service:
+  type: LoadBalancer
+  port: 8080
+  annotations:
+    networking.gke.io/load-balancer-type: "Internal"
+  extraAnnotations: {}
